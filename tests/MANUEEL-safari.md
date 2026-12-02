@@ -98,3 +98,12 @@ cursor: één aanslag mag maar één teken verder gaan.
     een les af en herlaad tabblad 1: beide lessen zijn geslaagd. Ziet tabblad 2 na herladen
     helemaal niets van tabblad 1, dan houdt Safari privétabbladen gescheiden en kan deze test
     daar niet; hij is automatisch getest in Chromium.
+
+## Module 8: cijfers
+
+26. Les 8.1 en 8.2: cijfers typ je met Shift, 1 tot 5 met de rechter-Shift en 6 tot 0 met de
+    linker-Shift. Verwacht: elk cijfer telt als één juiste aanslag, en het toetsenbord op het
+    scherm toont het cijfer en de Shift van de andere hand. Typ ook eens & in plaats van 1 (dus
+    zonder Shift): dat is één fout en de cursor blijft staan.
+27. Les 8.5 (bedragen en nummers): typ een bedrag met een komma (12,50 euro) en een
+    telefoonnummer met spaties (0475 12 34 56). Verwacht: alles telt als juist.

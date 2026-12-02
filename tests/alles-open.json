@@ -560,6 +560,70 @@
    "attempts": 1,
    "lastAt": 1791450000000,
    "passedAt": 1791450000000
+  },
+  "m8-cijfers-links": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-cijfers-rechts": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-cijfers-oef": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-datums": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-bedragen": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-herh": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-zwak": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
+  },
+  "m8-toets": {
+   "passed": true,
+   "bestAcc": 100,
+   "bestApm": 200,
+   "attempts": 1,
+   "lastAt": 1791450000000,
+   "passedAt": 1791450000000
   }
  },
  "sessions": [],

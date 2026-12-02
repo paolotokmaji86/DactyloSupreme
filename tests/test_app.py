@@ -28,6 +28,9 @@ from playwright.sync_api import sync_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("DACTYLO_URL", "http://localhost:8765/index.html")
 SHOTS = os.environ.get("DACTYLO_SHOTS", "/tmp/dactylo-shots")
 CHROME = os.environ.get("CHROME_PATH")  # optioneel: pad naar een eigen Chromium
+# Optioneel: DACTYLO_BROWSER=webkit draait de test in WebKit, de motor van Safari. Het onderdeel
+# met echte compositie-events (4e) gebruikt CDP en draait alleen in Chromium.
+BROWSER = os.environ.get("DACTYLO_BROWSER", "chromium")
 STORAGE_KEY = "dactylo-be-azerty"
 os.makedirs(SHOTS, exist_ok=True)
 
@@ -103,7 +106,9 @@ V010_STATE = {
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=CHROME) if CHROME else p.chromium.launch()
+        engine = getattr(p, BROWSER)
+        browser = engine.launch(executable_path=CHROME) if CHROME and BROWSER == "chromium" else engine.launch()
+        print("browser:", BROWSER, browser.version)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         js_errors, failed_requests = [], []
         page.on("console", lambda m: js_errors.append(m.text) if m.type == "error" else None)
@@ -278,6 +283,46 @@ def main():
         }""")
         check(not no_sent, f"zinnenlessen tonen echte zinnen {no_sent[:5]}")
 
+        # 3c. Cijfers (vanaf module 8): datums bestaan echt, een weekdag past bij de datum, uren en
+        # bedragen hebben de juiste vorm, en na 1 volgt geen meervoud. Lessen met datums en bedragen
+        # oefenen die ook echt.
+        nums = page.evaluate(r"""() => {
+          const d = window.__dactylo, out = []; let count = 0;
+          const MD = { januari: 31, februari: 28, maart: 31, april: 30, mei: 31, juni: 30, juli: 31, augustus: 31,
+                       september: 30, oktober: 31, november: 30, december: 31 };
+          const MONTHS = Object.keys(MD), M = MONTHS.join('|');
+          const DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+          const reDate = new RegExp('(^|[^\\d.,])(\\d+) (' + M + ')\\b', 'g');
+          const reWeek = new RegExp('(' + DAYS.join('|') + ') (\\d+) (' + M + ') (\\d{4})', 'g');
+          const count3 = (t, re) => (t.match(re) || []).length;
+          for (const l of d.lessons) {
+            if (!d.known[l.id].some(ch => /[0-9]/.test(ch))) continue;
+            const plan = d.planFor(l);
+            for (let seed = 1; seed <= 100; seed++) plan.forEach((ex, i) => {
+              const t = ex.make(d.makeCtx(l, seed * 31 + i)).replace(/ +/g, ' ').trim();
+              const tag = l.id + ' #' + i + ': ';
+              count++;
+              for (const m of t.matchAll(reDate)) if (+m[2] < 1 || +m[2] > MD[m[3]]) out.push(tag + 'datum bestaat niet: ' + m[0].trim());
+              for (const m of t.matchAll(reWeek)) {
+                const day = DAYS[new Date(+m[4], MONTHS.indexOf(m[3]), +m[2]).getDay()];
+                if (day !== m[1]) out.push(tag + 'weekdag past niet: ' + m[0]);
+              }
+              for (const m of t.matchAll(/(\d+)\.(\d+) uur/g)) if (+m[1] > 23 || m[2].length !== 2 || +m[2] > 59) out.push(tag + 'uur klopt niet: ' + m[0]);
+              const cents = t.match(/\d,(\d|\d{3,}) euro/);
+              if (cents) out.push(tag + 'bedrag zonder twee cijfers na de komma: ' + cents[0]);
+              const plural = t.match(/(^|[^\d.,])1 (minuten|dagen|weken|maanden|personen|kinderen|graden|bladzijden|plaatsen|stoelen|flessen|stuks)\b/);
+              if (plural) out.push(tag + 'meervoud na 1: ' + plural[0].trim());
+              if (l.src === 'dates' && i === 1 && count3(t, new RegExp('\\d (' + M + ')\\b', 'g')) < 3) out.push(tag + 'te weinig datums');
+              if (l.src === 'dates' && i === 2 && count3(t, /\d uur/g) < 3) out.push(tag + 'te weinig uren');
+              if (l.src === 'amounts' && i === 1 && count3(t, /\d euro/g) < 3) out.push(tag + 'te weinig bedragen');
+              if (l.src === 'amounts' && i === 2 && count3(t, /\d \d\d \d\d/g) + count3(t, /\b\d{4} [A-Z]/g) + count3(t, /straat \d|laan \d/g) < 2) out.push(tag + 'te weinig nummers');
+            });
+          }
+          return { count, n: out.length, sample: out.slice(0, 6) };
+        }""")
+        if nums["count"]:
+            check(nums["n"] == 0, f"cijfers: {nums['count']} oefenteksten met cijfers gecontroleerd, {nums['n']} problemen {nums['sample']}")
+
         page.screenshot(path=f"{SHOTS}/home.png")
 
         # 3b. Dode toetsen: een teken uit een compositie telt precies één keer, in beide volgordes
@@ -350,7 +395,7 @@ def main():
 
         # 4e. Dode toetsen in de lessen van module 6, met echte compositie-events van Chromium (CDP)
         ids = [l["id"] for l in lessons]
-        if "m6-trema" in ids:
+        if "m6-trema" in ids and BROWSER == "chromium":
             def state():
                 return page.evaluate("() => { const R = window.__dactylo.run(); return [R.pos, R.keystrokes, R.errors]; }")
             def dead(shift=False):
@@ -455,6 +500,28 @@ def main():
             want = sorted(["k_semi" if target == "." else "k_comma", "k_lshift"])
             check(hint["keys"] == want and "met de linker-Shift" in hint["label"],
                   f"hint voor {target}: de toets met de linker-Shift ({hint['keys']}, {hint['label']})")
+            page.keyboard.press("Escape")
+
+        # 4h. Cijfers: de intro toont de cijfers en de Shift van de andere hand als nieuwe toetsen, en
+        # de hint bij een cijfer toont de cijfertoets met die Shift.
+        for lid, shift, side, digits in (("m8-cijfers-links", "k_rshift", "rechter", "12345"),
+                                         ("m8-cijfers-rechts", "k_lshift", "linker", "67890")):
+            if lid not in ids:
+                continue
+            other = "k_rshift" if shift == "k_lshift" else "k_lshift"
+            page.goto(URL + "#/les/" + lid)
+            page.wait_for_selector("[data-act=start]")
+            isnew = set(page.evaluate("() => Array.from(document.querySelectorAll('.key.is-new')).map(k => k.dataset.k)"))
+            check({"k_" + x for x in digits} | {shift} <= isnew and other not in isnew,
+                  f"{lid}: de intro toont de cijfers en de {side}-Shift als nieuwe toetsen")
+            target = open_until(lid, digits)
+            hint = page.evaluate("""() => ({ keys: Array.from(document.querySelectorAll('#kb-area .key.is-next')).map(k => k.dataset.k).sort(),
+              label: document.getElementById('finger-label').textContent })""")
+            check(hint["keys"] == sorted(["k_" + target, shift]) and f"met de {side}-Shift" in hint["label"],
+                  f"{lid}: de hint voor {target} toont de cijfertoets en de {side}-Shift ({hint['keys']}, {hint['label']})")
+            before = counts()
+            typ(target)
+            check([a - b for a, b in zip(counts(), before)] == [1, 1, 0], f"{lid}: {target} telt als één juiste aanslag")
             page.keyboard.press("Escape")
 
         # 4g. Knop om het toetsenbord op het scherm tijdens een oefening te verbergen en weer te tonen

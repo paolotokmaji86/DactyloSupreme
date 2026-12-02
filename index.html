@@ -289,7 +289,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.5.3';
+  var APP_VERSION = '0.6.0';
   var STORAGE_KEY = 'dactylo-be-azerty';
   var SCHEMA = 1;
 
@@ -838,6 +838,65 @@ p { margin: 0 0 12px; max-width: 68ch; }
     'Wat denk je ervan? Gaan we morgen naar zee?', 'Heb je zin in een wandeling? Het is mooi weer.'
   ];
 
+  // Module 8: zinnen met cijfers. Ze komen ook in SENTENCES; de lessen met datums en met bedragen
+  // nemen voor hun slottoets zinnen uit hun eigen lijst.
+  var DATE_SENTENCES = [
+    'De trein naar Gent vertrekt om 7.42 uur van spoor 3.', 'Het concert begint op zaterdag 12 april om 20 uur.',
+    'De vergadering is verplaatst naar dinsdag 9 mei.', 'De winkel is open van 9 tot 18 uur.',
+    'De bus van 8.15 uur had 10 minuten vertraging.', 'Stuur de factuur ten laatste op 31 maart.',
+    'Het examen is op 23 juni om 9 uur.', 'Op 21 juli vieren we de nationale feestdag.',
+    'De kerstmarkt loopt van 1 tot 24 december.', 'We vertrekken op vrijdag 4 juli om 6.30 uur.',
+    'Het pakje wordt geleverd tussen 13 en 17 uur.', 'De afspraak bij de tandarts is om 16.45 uur.',
+    'De bakker is open vanaf 6.30 uur.', 'Op 11 november is het een vrije dag.',
+    'Ik heb het formulier op 2 mei verstuurd.', 'De vlucht naar Lissabon vertrekt om 10.55 uur.',
+    'Het kantoor sluit vandaag om 17 uur.', 'Op 1 januari begint een nieuw jaar.',
+    'Het schooljaar begint op 1 september.', 'Om 12.30 uur eten we samen.',
+    'De les begint om 19.30 uur in lokaal 2.14.', 'Mijn oma is geboren op 3 februari 1948.',
+    'Het feest duurt tot 2 uur \'s nachts.', 'De film begint om 20.15 uur en duurt 2 uur.',
+    'We spreken af op woensdag 8 oktober om 14 uur.', 'De zomervakantie loopt van 1 juli tot 31 augustus.',
+    'Mijn wekker loopt elke ochtend af om 6.45 uur.', 'Het museum is open van 10 tot 17 uur, behalve op maandag.',
+    'Kom je op 15 of op 16 mei?', 'In 2030 bestaat de club 100 jaar.', 'Sinds 2019 werkt mijn zus in Leuven.',
+    'De laatste tram vertrekt om 23.40 uur.', 'Op 6 december komt de Sint.', 'De opening is gepland op maandag 3 maart.',
+    'Het contract loopt tot 30 september 2028.', 'De deadline is vrijdag 14 november om 12 uur.',
+    'De markt begint om 8 uur en eindigt om 13 uur.', 'Ik ben jarig op 27 augustus.'
+  ];
+  var AMOUNT_SENTENCES = [
+    'Een brood kost hier 3,20 euro.', 'De rekening bedraagt 47,80 euro.', 'De huur bedraagt 850 euro per maand.',
+    'Een liter melk kost 1,15 euro.', 'De toegang kost 12 euro, voor kinderen 6 euro.',
+    'De prijs is gezakt van 89 naar 69 euro.', 'Parkeren kost hier 4,50 euro per uur.',
+    'Vanaf 50 euro krijg je 10 euro korting.', 'De nieuwe fiets kost 1.249 euro.', 'Bel me gerust op 0475 12 34 56.',
+    'Ons vaste nummer is 09 234 56 78.', 'Ons huis staat in de Kerkstraat 14.', 'De postcode van Leuven is 3000.',
+    'Ze woont in de Stationsstraat 27 bus 3.', 'Stort het bedrag op rekening BE00 1234 5678 9012.',
+    'De auto met nummerplaat 1-ABC-123 staat fout geparkeerd.', 'De maaltijd kost 18,50 euro per persoon.',
+    'Een treinticket naar Brussel kost 9,40 euro.', 'Het bedrag van 125 euro staat al op je rekening.',
+    'Mijn adres is Molenstraat 8, 9000 Gent.', 'Factuur 2027-0415 is betaald.',
+    'Voor 3 kilo appels betaal je 5,85 euro.', 'De btw bedraagt 21 procent.',
+    'Een koffie kost 2,80 euro en een thee 2,60 euro.', 'Bel bij een noodgeval naar 112.',
+    'De tweedehandswagen kost 12.500 euro.', 'Bel me na 18 uur op 0486 98 76 54.',
+    'Het pakket gaat naar Dorpstraat 5, 2800 Mechelen.', 'Je betaalt 7,95 euro verzendkosten.',
+    'Het abonnement kost 29,99 euro per maand.', 'Ik heb nog 20 euro en 50 cent.', 'Het lidgeld bedraagt 35 euro per jaar.'
+  ];
+  var NUMBER_SENTENCES = [
+    'We wonen al 12 jaar in Mechelen.', 'Mijn oma wordt volgende week 85 jaar.', 'We hebben 3 kinderen en 2 katten.',
+    'Vannacht zakt de temperatuur tot 2 graden.', 'Hij liep de 10 kilometer in 48 minuten.',
+    'Kamer 214 ligt op de 2de verdieping.', 'Neem lijn 4 tot aan het station.', 'Er zijn nog 7 plaatsen vrij.',
+    'Het boek telt 352 bladzijden.', 'Lees hoofdstuk 5 voor de les van morgen.', 'De wedstrijd eindigde op 2-1.',
+    'De film duurt 2 uur en 15 minuten.', 'We verwachten 150 gasten op het feest.', 'Hij werkt 4 dagen per week.',
+    'Water kookt bij 100 graden.', 'Een week telt 7 dagen en een dag 24 uur.', 'De fietsroute is 42 kilometer lang.',
+    'Ik bestel 6 flessen water en 2 broden.', 'Op pagina 38 staat een mooie foto.', 'Het gebouw heeft 18 verdiepingen.',
+    'Het recept is voor 4 personen.', 'De bus is 5 minuten te vroeg.', 'We staan op de 3de plaats in de rangschikking.',
+    'In dit dorp wonen 3.400 mensen.', 'Het hotel ligt op 300 meter van het strand.',
+    'Het station ligt op 10 minuten van ons huis.', 'Breng 2 eieren, 250 gram bloem en 1 liter melk mee.',
+    'De cursus telt 126 lessen in 13 modules.', 'Ik oefen elke dag 15 minuten.', 'Na 3 weken typ ik al veel vlotter.',
+    'Een jaar heeft 12 maanden en 52 weken.', 'Het stadion telt 20.000 plaatsen.', 'Onze ploeg won met 3-0.',
+    'Mijn dochter zit in het 1ste leerjaar.', 'Hij woont op de 5de verdieping, in appartement 52.',
+    'Er staan 8 stoelen rond de tafel.', 'Het concert duurde 90 minuten.',
+    'Ze fietst elke dag 14 kilometer naar haar werk.', 'In de klas zitten 22 leerlingen.',
+    'In de lift mogen 6 personen.', 'Ik heb 9 van de 10 vragen juist.', 'Het zwembad is 25 meter lang.',
+    'De taart is in 8 stukken gesneden.', 'Het pad is 1,5 kilometer lang.', 'Tel van 1 tot 10 en typ rustig verder.'
+  ];
+  SENTENCES.push.apply(SENTENCES, DATE_SENTENCES.concat(AMOUNT_SENTENCES, NUMBER_SENTENCES));
+
   // Eigennamen: steden, gemeenten en voornamen, met hoofdletter.
   var NAMES = [
     'Antwerpen', 'Mechelen', 'Lier', 'Turnhout', 'Herentals', 'Geel', 'Mol', 'Boom', 'Mortsel', 'Brasschaat',
@@ -1204,7 +1263,40 @@ p { margin: 0 0 12px; max-width: 68ch; }
         'Dit is de moduletoets van de leestekens. Haal minstens 95% nauwkeurigheid om de module af te ronden.'
       ] })
     ] },
-    { id: 'm8', nr: 8, phase: 1, title: 'Cijfers', planned: 8, desc: '1 tot 0 met Shift, datums, bedragen, nummers', lessons: [] },
+    { id: 'm8', nr: 8, phase: 1, title: 'Cijfers', planned: 8, desc: '1 tot 0 met Shift, datums, bedragen, nummers', lessons: [
+      L('m8-cijfers-links', 'Cijfers 1 tot 5', 'new', { add: '12345', intro: [
+        'De cijfers staan op de bovenste rij. Op een Belgisch toetsenbord typ je ze met Shift: zonder Shift krijg je & é " \' en (.',
+        'Typ 1 tot 5 met je linkerhand en hou met je rechterpink de rechter-Shift ingedrukt. De 1 typ je met je pink, de 2 met je ringvinger, de 3 met je middelvinger, de 4 en de 5 met je wijsvinger.',
+        'Strek je vinger vanaf de thuisrij twee rijen omhoog en keer daarna meteen terug. In de oefening met de nieuwe toetsen staat een cijfer daarom vaak tussen twee letters van de thuisrij, zoals f4f.'
+      ] }),
+      L('m8-cijfers-rechts', 'Cijfers 6 tot 0', 'new', { add: '67890', intro: [
+        'De cijfers 6 tot 0 typ je met je rechterhand. Hou nu met je linkerpink de linker-Shift ingedrukt.',
+        'De 6 en de 7 typ je met je wijsvinger, de 8 met je middelvinger, de 9 met je ringvinger en de 0 met je pink.',
+        'Zonder Shift typ je op die toetsen §, è, !, ç en à. Met Shift krijg je de cijfers.'
+      ] }),
+      L('m8-cijfers-oef', 'Cijfers oefenen', 'practice', { focus: '1234567890', help: 'hint', intro: [
+        'Je oefent alle cijfers, los en in gewone stukjes tekst zoals 12 kilo, kamer 7 en om 9 uur.',
+        'Let op de Shift: de rechter-Shift voor 1 tot 5, de linker-Shift voor 6 tot 0.'
+      ] }),
+      L('m8-datums', 'Datums en uren', 'words', { src: 'dates', focus: '1234567890', help: 'hint', intro: [
+        'In een gewone tekst schrijf je een datum zo: 14 maart 2027. Dagen en maanden krijgen een kleine letter.',
+        'Bij een uur zet je een punt tussen de uren en de minuten: 9.30 uur, 14.05 uur. Zonder minuten schrijf je gewoon 9 uur.'
+      ] }),
+      L('m8-bedragen', 'Bedragen en nummers', 'words', { src: 'amounts', focus: '1234567890', help: 'hint', intro: [
+        'In een bedrag staat een komma voor de centen: 12,50 euro. Een groot getal krijgt een punt per duizend: 1.250 euro. Het euroteken leer je in de volgende module.',
+        'Telefoonnummers typ je in groepjes, met een spatie ertussen: 09 123 45 67 of 0475 12 34 56. Ook postcodes, adressen en rekeningnummers komen aan bod.'
+      ] }),
+      L('m8-herh', 'Herhaling cijfers', 'review', { focus: '1234567890', help: 'hint', intro: [
+        'Een herhaling van alle cijfers, in getallen, datums, uren en bedragen. Je zwakste toetsen komen vaker terug.'
+      ] }),
+      L('m8-zwak', 'Je zwakste toetsen', 'weak', { help: 'hint', intro: [
+        'Deze les is op maat: de toetsen waarop je tot nu toe de meeste fouten maakte, komen vaker terug.'
+      ] }),
+      L('m8-toets', 'Moduletoets cijfers', 'moduletest', { focus: '1234567890', help: 'hint', intro: [
+        'Dit is de moduletoets van de cijfers. Haal minstens 95% nauwkeurigheid om de module af te ronden.',
+        'Let op de juiste Shift: de rechter-Shift voor 1 tot 5, de linker-Shift voor 6 tot 0.'
+      ] })
+    ] },
     { id: 'm9', nr: 9, phase: 1, title: 'Tekens en bediening', planned: 9, desc: '@ \u20ac % / + = & # *, Enter, Backspace, Tab', lessons: [] },
     { id: 'm10', nr: 10, phase: 2, title: 'Alles door elkaar', planned: 10, desc: 'Alle toetsen gemengd, lastige combinaties (ij, ui, eu, sch, ng), zwakke toetsen', lessons: [] },
     { id: 'm11', nr: 11, phase: 3, title: 'Snelheid', planned: 12, desc: 'Meest gebruikte Nederlandse woorden, korte zinnen, tijdtests van 1 minuut', lessons: [] },
@@ -1312,7 +1404,12 @@ p { margin: 0 0 12px; max-width: 68ch; }
     return items[items.length - 1];
   }
   // Na een stukje dat op , ; of : eindigt, volgt geen zin met een hoofdletter (een naam mag wel).
-  function badAfter(prev, p) { return prev && /[,;:]$/.test(prev) && /^[A-Z]/.test(p) && p.indexOf(' ') > 0; }
+  // Na een getal volgt geen maand: '44 maart' of '1998 juni' leest als een datum die niet bestaat.
+  function badAfter(prev, p) {
+    if (!prev) return false;
+    if (/[,;:]$/.test(prev) && /^[A-Z]/.test(p) && p.indexOf(' ') > 0) return true;
+    return /[0-9]$/.test(prev) && MONTHS.indexOf(p.split(' ')[0]) >= 0;
+  }
   // tail (optioneel): een woord om achteraan te zetten als de tekst op , ; of : zou eindigen.
   function fillTo(target, next, tail) {
     var out = [], len = 0, prev = null, guard = 0;
@@ -1551,6 +1648,45 @@ p { margin: 0 0 12px; max-width: 68ch; }
     var ds = digitsOf(c).filter(function (x) { return x !== '0' && +x <= max; });
     return ds.length ? +pick(ds, c.r) : 1;
   }
+  // Een cijfer in de oefening met de nieuwe toetsen: vanaf de thuisrij en terug (f4f, j7j), dubbel
+  // (44) of in een getal. Zo leer je de weg van de thuisrij naar het cijfer.
+  function digitDrill(c, d) {
+    var a = anchorOf(d), x = c.r();
+    if (c.knownSet.has(a) && x < 0.5) return a + d + a;
+    if (x < 0.7) return d + d;
+    return numberWith(c, d, 2, 3);
+  }
+  // Een getal in een natuurlijk stukje tekst: '12 kilo', 'kamer 7', 'om 9 uur'. Na 1 enkelvoud.
+  // Het laatste getal is het grootste aantal cijfers dat bij het woord past (geen '714 uur').
+  var UNITS = [['euro', 'euro', 3], ['kilo', 'kilo', 2], ['meter', 'meter', 3], ['liter', 'liter', 2], ['gram', 'gram', 3],
+    ['minuut', 'minuten', 3], ['uur', 'uur', 2], ['dag', 'dagen', 3], ['week', 'weken', 2], ['maand', 'maanden', 2],
+    ['jaar', 'jaar', 2], ['keer', 'keer', 2], ['persoon', 'personen', 3], ['kind', 'kinderen', 2], ['graad', 'graden', 2],
+    ['kilometer', 'kilometer', 3], ['bladzijde', 'bladzijden', 3], ['plaats', 'plaatsen', 3], ['stoel', 'stoelen', 2],
+    ['fles', 'flessen', 2]];
+  var NUMBERED = [['nummer', 3], ['les', 2], ['kamer', 3], ['lijn', 2], ['spoor', 2], ['bus', 2], ['pagina', 3],
+    ['hoofdstuk', 2], ['artikel', 3], ['tafel', 2], ['zaal', 2], ['rij', 2], ['stap', 2], ['deel', 2]];
+  // Een getal met het cijfer d, van 1 tot max cijfers en niet 0.
+  function countWith(c, d, max) {
+    var n = numberWith(c, d, 1, max);
+    return +n === 0 ? numberWith(c, d, 2, max) : n;
+  }
+  function numberPiece(c, d) {
+    var x = c.r(), n;
+    if (x < 0.45) {
+      var u = pick(UNITS, c.r);
+      n = countWith(c, d, u[2]);
+      return n + ' ' + (n === '1' ? u[0] : u[1]);
+    }
+    if (x < 0.75) {
+      var w = pick(NUMBERED, c.r);
+      return w[0] + ' ' + countWith(c, d, w[1]);
+    }
+    if (x < 0.85) {
+      n = numberWith(c, d, 1, 2);
+      if (+n >= 1 && +n <= 23) return 'om ' + n + ' uur';
+    }
+    return numberWith(c, d, 1, 4);
+  }
 
   // Oefenstukjes voor tekens die geen kleine letter zijn.
   var WRAP = { ',': '#,', ';': '#;', '!': '#!', ':': '#:', '.': '#.', '?': '#?', '"': '"#"', '(': '(#)', ')': '(#)' };
@@ -1617,7 +1753,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
       if (cw) return cw;
     }
     if (WRAP[ch]) return WRAP[ch].replace('#', anyWord(c));
-    if (isDigit(ch)) return numberWith(c, ch, 1, 4);
+    if (isDigit(ch)) return numberPiece(c, ch);
     return drillPiece(c, ch);
   }
   function safe(c, piece, ch) { return piece && okText(c, piece) ? piece : ch; }
@@ -1648,6 +1784,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
         var withK = lp.filter(function (p) { return p.indexOf(k) >= 0; });
         return withK.length ? pick(withK, c.r) : k + k;
       }
+      if (isDigit(k)) return safe(c, digitDrill(c, k), k);
       return safe(c, drillPiece(c, k), k);
     }
     return coverFill(c, target, keys.map(one), function () {
@@ -1781,9 +1918,126 @@ p { margin: 0 0 12px; max-width: 68ch; }
   function itemsText(c, target, item, share) {
     return fillTo(target, function () { return share == null || c.r() < share ? item(c) : anyWord(c); });
   }
+  // Stukjes als opsomming, met een komma ertussen: '1500 Halle, Kerkstraat 12, 0475 12 34 56'.
+  // Zo zie je waar een nummer eindigt. Rond een volledige zin (met punt) komt er geen komma.
+  function listText(c, target, item) {
+    var out = '', prev = null, guard = 0;
+    while (out.length < target && guard++ < 600) {
+      var p = item(c);
+      if (!p || p === prev) continue;
+      if (prev) out += /[.?!]$/.test(p) || /[.?!]$/.test(prev) ? ' ' : ', ';
+      out += p;
+      prev = p;
+    }
+    return out;
+  }
+
+  // Datums, uren, bedragen en nummers (module 8). Alleen voor lessen waarin alle cijfers gekend zijn.
+  var MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  var MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var WEEKDAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+  var POSTCODES = ['1000 Brussel', '2000 Antwerpen', '3000 Leuven', '9000 Gent', '8000 Brugge', '3500 Hasselt',
+    '2800 Mechelen', '8500 Kortrijk', '8400 Oostende', '9300 Aalst', '3600 Genk', '9100 Sint-Niklaas', '8800 Roeselare',
+    '2300 Turnhout', '2500 Lier', '8900 Ieper', '9200 Dendermonde', '1500 Halle', '1800 Vilvoorde', '3300 Tienen',
+    '2440 Geel', '2400 Mol', '2200 Herentals', '9160 Lokeren', '9400 Ninove', '9700 Oudenaarde', '9600 Ronse',
+    '3700 Tongeren', '8790 Waregem', '9900 Eeklo', '9800 Deinze', '3200 Aarschot', '3290 Diest', '8700 Tielt',
+    '8820 Torhout', '8630 Veurne'];
+  var STREETS = ['Kerkstraat', 'Stationsstraat', 'Dorpstraat', 'Molenstraat', 'Schoolstraat', 'Nieuwstraat', 'Kapelstraat',
+    'Beekstraat', 'Lindelaan', 'Bosstraat', 'Veldstraat', 'Hoogstraat', 'Groenstraat', 'Zandstraat', 'Kasteelstraat',
+    'Meersstraat', 'Populierenlaan', 'Brugstraat', 'Hofstraat', 'Langestraat'];
+  function rnd(c, lo, hi) { return lo + Math.floor(c.r() * (hi - lo + 1)); }
+  function digitsN(c, n) { var ds = digitsOf(c), s = ''; for (var i = 0; i < n; i++) s += pick(ds, c.r); return s; }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  // 14 maart, 3 juni 2027, maandag 3 juni. Met een jaar erbij klopt de weekdag ook echt.
+  function dateItem(c) {
+    var m = Math.floor(c.r() * 12), d = rnd(c, 1, MONTH_DAYS[m]), y = rnd(c, 1950, 2040), x = c.r();
+    if (x < 0.55) return d + ' ' + MONTHS[m];
+    if (x < 0.8) return d + ' ' + MONTHS[m] + ' ' + y;
+    return WEEKDAYS[new Date(y, m, d).getDay()] + ' ' + d + ' ' + MONTHS[m] + (x < 0.9 ? '' : ' ' + y);
+  }
+  // 9.30 uur: een punt tussen uren en minuten.
+  function timeOf(c, h) {
+    var min = c.r() < 0.7 ? pick(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'], c.r) : pad2(rnd(c, 0, 59));
+    return h + '.' + min + ' uur';
+  }
+  function timeItem(c) {
+    var h = rnd(c, 6, 23), x = c.r();
+    if (x < 0.45) return timeOf(c, h);
+    if (x < 0.65) return 'om ' + h + ' uur';
+    if (x < 0.85 && h < 23) return 'van ' + h + ' tot ' + rnd(c, h + 1, 23) + ' uur';
+    return 'om ' + timeOf(c, h);
+  }
+  function dateTimeItem(c) {
+    var x = c.r();
+    if (x < 0.3) return 'op ' + dateItem(c);
+    if (x < 0.55) return dateItem(c) + ' om ' + timeOf(c, rnd(c, 7, 21));
+    if (x < 0.7) {
+      var m = Math.floor(c.r() * 12), d1 = rnd(c, 1, MONTH_DAYS[m] - 1);
+      return 'van ' + d1 + ' tot ' + rnd(c, d1 + 1, MONTH_DAYS[m]) + ' ' + MONTHS[m];
+    }
+    if (x < 0.85) return pick(['in', 'sinds', 'tot', 'na'], c.r) + ' ' + rnd(c, 1950, 2040);
+    return timeItem(c);
+  }
+  // 12,50 euro, 499 euro, 1.250 euro, 0,80 euro: een komma voor de centen, een punt per duizend.
+  function cents(c) {
+    return c.r() < 0.6 ? pick(['00', '10', '20', '25', '30', '40', '50', '60', '75', '80', '90', '95', '99'], c.r) : pad2(rnd(c, 0, 99));
+  }
+  function euroItem(c) {
+    var x = c.r();
+    if (x < 0.5) return (c.r() < 0.7 ? rnd(c, 1, 49) : rnd(c, 50, 499)) + ',' + cents(c) + ' euro';
+    if (x < 0.7) return rnd(c, 2, 900) + ' euro';
+    if (x < 0.85) return rnd(c, 1, 25) + '.' + String(rnd(c, 0, 999)).padStart(3, '0') + ' euro';
+    return '0,' + pick(['10', '20', '25', '35', '40', '45', '50', '60', '65', '75', '80', '85', '90', '95'], c.r) + ' euro';
+  }
+  // Belgische telefoonnummers in groepjes: 09 123 45 67, 016 12 34 56, 0475 12 34 56.
+  function phoneItem(c, mobile) {
+    var rest = digitsN(c, 2) + ' ' + digitsN(c, 2);
+    if (mobile) return '04' + pick(['70', '72', '75', '76', '77', '78', '79', '84', '85', '86', '87', '88', '89', '92', '93', '94', '95', '96', '97', '98', '99'], c.r) + ' ' + digitsN(c, 2) + ' ' + rest;
+    if (c.r() < 0.5) return pick(['02', '03', '09'], c.r) + ' ' + rnd(c, 2, 9) + digitsN(c, 2) + ' ' + rest;
+    return pick(['011', '014', '015', '016', '050', '053', '056', '059'], c.r) + ' ' + rnd(c, 2, 9) + digitsN(c, 1) + ' ' + rest;
+  }
+  // Nummers om de beurt: vaste lijn, postcode, adres, gsm, rekeningnummer of nummerplaat.
+  function numberItem(c) {
+    c.numberKind = c.numberKind == null ? Math.floor(c.r() * 5) : (c.numberKind + 1) % 5;
+    switch (c.numberKind) {
+      case 0: return phoneItem(c, false);
+      case 1: return pick(POSTCODES, c.r);
+      case 2: return pick(STREETS, c.r) + ' ' + rnd(c, 1, 199) + (c.r() < 0.25 ? ' bus ' + rnd(c, 1, 12) : '');
+      case 3: return phoneItem(c, true);
+    }
+    if (c.r() < 0.5) return 'BE' + digitsN(c, 2) + ' ' + digitsN(c, 4) + ' ' + digitsN(c, 4) + ' ' + digitsN(c, 4);
+    var caps = 'ABCDEFGHJKLMNPRSTUVWXYZ', p = '';
+    for (var i = 0; i < 3; i++) p += caps.charAt(Math.floor(c.r() * caps.length));
+    return rnd(c, 1, 2) + '-' + p + '-' + digitsN(c, 3);
+  }
+  // Een zin uit de eigen lijst van een bron (voor de slottoets), of null als er te weinig bruikbaar zijn.
+  function ownSentence(c, list, key) {
+    var pool = cached(c, key, function () { return list.map(function (s) { return sentenceForm(s, c.knownSet); }).filter(Boolean); });
+    return pool.length >= 4 ? pick(pool, c.r) : null;
+  }
 
   // Bronnen voor lessen met een eigen soort inhoud (namen, datums, bedragen, ...).
   var SOURCES = {
+    dates: {
+      steps: ['Datums', 'Uren', 'Datums en uren'],
+      mixWords: false, list: true,
+      item: function (c, level) {
+        if (level === 0) return (c.r() < 0.3 ? pick(['op', 'tot', 'vanaf', 'sinds'], c.r) + ' ' : '') + dateItem(c);
+        if (level === 1) return timeItem(c);
+        if (level === 3 && c.r() < 0.45) return ownSentence(c, DATE_SENTENCES, 'date-sentences') || dateTimeItem(c);
+        return dateTimeItem(c);
+      }
+    },
+    amounts: {
+      steps: ['Bedragen', 'Nummers', 'Bedragen en nummers'],
+      mixWords: false, list: true,
+      item: function (c, level) {
+        if (level === 0) return euroItem(c);
+        if (level === 1) return numberItem(c);
+        if (level === 3 && c.r() < 0.45) return ownSentence(c, AMOUNT_SENTENCES, 'amount-sentences') || euroItem(c);
+        return c.r() < 0.5 ? euroItem(c) : numberItem(c);
+      }
+    },
     names: {
       steps: ['Korte namen', 'Lange namen', 'Namen door elkaar'],
       item: function (c, level) {
@@ -1803,12 +2057,17 @@ p { margin: 0 0 12px; max-width: 68ch; }
   function itemsPlan(lesson) {
     var src = SOURCES[lesson.src];
     var mix = function (share) { return src.mixWords === false ? null : share; };
+    // Een bron met list: true toont haar stukjes als opsomming (zie listText).
+    var text = function (c, target, level, share) {
+      var item = function (cc) { return src.item(cc, level); };
+      return src.list ? listText(c, target, item) : itemsText(c, target, item, share);
+    };
     return [
       ex('Opwarming', function (c) { return mixedText(c, LEN.ex, 0.3); }),
-      ex(src.steps[0], function (c) { return itemsText(c, LEN.ex, function (cc) { return src.item(cc, 0); }); }),
-      ex(src.steps[1], function (c) { return itemsText(c, LEN.ex, function (cc) { return src.item(cc, 1); }); }),
-      ex(src.steps[2], function (c) { return itemsText(c, LEN.ex, function (cc) { return src.item(cc, 2); }, mix(0.7)); }),
-      ex('Slottoets', function (c) { return itemsText(c, LEN.test, function (cc) { return src.item(cc, 3); }, mix(0.75)); }, true)
+      ex(src.steps[0], function (c) { return text(c, LEN.ex, 0); }),
+      ex(src.steps[1], function (c) { return text(c, LEN.ex, 1); }),
+      ex(src.steps[2], function (c) { return text(c, LEN.ex, 2, mix(0.7)); }),
+      ex('Slottoets', function (c) { return text(c, LEN.test, 3, mix(0.75)); }, true)
     ];
   }
 

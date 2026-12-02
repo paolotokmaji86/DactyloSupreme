@@ -136,11 +136,24 @@ verlaten wordt, begint opnieuw bij de intro.
   de test eist gemiddeld minstens 5 focustekens per 100 tekens en minstens 3 per slottoets.
   Zwakke focustekens worden vaker gekozen (`pickFocus()`).
 - Leestekens tussen stukjes: `fillTo()` en `coverFill()` zetten geen zin met hoofdletter na een
-  stukje dat op , ; of : eindigt (`badAfter()`), en een tekst eindigt niet op zo'n teken. De
+  stukje dat op , ; of : eindigt, en geen maand na een getal ("44 maart" zou een datum lijken
+  die niet bestaat) (`badAfter()`); een tekst eindigt niet op , ; of :. De
   test controleert ook spaties rond leestekens en haakjes en aanhalingstekens in paren.
   `sentWeight()` telt de punt achteraan niet mee; bij een focus zonder kleine letters kiest
   `sentencesText()` alleen zinnen met een focusteken. Meldingen noemen tekens bij naam
   (`KEY_NAME`, `keyName()`: komma, punt, ...).
+- Cijfers (module 8). In "Nieuwe toetsen" staat een cijfer tussen twee letters van de thuisrij
+  (`digitDrill()`: f4f, j7j), dubbel of in een getal. `pieceWith()` geeft een getal in een
+  natuurlijk stukje (`numberPiece()`: "12 kilo", "kamer 7", "om 9 uur"), met enkelvoud na 1 en
+  een grootste aantal cijfers per woord (`UNITS`, `NUMBERED`). De bronnen `dates` en `amounts`
+  in `SOURCES` maken datums, uren, bedragen en nummers, zonder losse woorden ertussen
+  (`mixWords: false`) en als opsomming met een komma tussen de stukjes (`list: true`,
+  `listText()`), zodat je ziet waar een nummer eindigt. Met een jaar erbij berekent
+  `dateItem()` de echte weekdag. Hun
+  slottoets neemt ook zinnen uit `DATE_SENTENCES` en `AMOUNT_SENTENCES`; die en
+  `NUMBER_SENTENCES` komen ook in `SENTENCES`. Schrijfwijze: 9.30 uur, 12,50 euro, 1.250 euro,
+  14 maart 2027, 09 123 45 67. De test controleert datums, weekdagen, uren, bedragen en het
+  enkelvoud na 1.
 - De seed van een oefening is `FLOW.seed + i * 7919 + FLOW.attempt * 104729`. Elke knop om
   opnieuw te beginnen verhoogt `FLOW.attempt`, zodat er een nieuwe tekst komt.
 - `startExercise()` voegt alle witruimte samen tot één spatie, en `stripHTML()` maakt precies
@@ -229,7 +242,7 @@ verlaten wordt, begint opnieuw bij de intro.
 | 5 Hoofdletters | 1 | Linker- en rechter-Shift | 8 | klaar |
 | 6 Accenten | 1 | é è, ç à, ù en ^ (ê), ¨ (ë ï ö ü) | 10 | klaar |
 | 7 Leestekens | 1 | , ; ! : " ' ( ) - . ? | 12 | klaar |
-| 8 Cijfers | 1 | 1 tot 0 met Shift, datums, bedragen, nummers | 8 | te bouwen |
+| 8 Cijfers | 1 | 1 tot 0 met Shift, datums, bedragen, nummers | 8 | klaar |
 | 9 Tekens en bediening | 1 | @ # € % / + = * &, Enter, Backspace, Tab | 9 | te bouwen |
 | 10 Alles door elkaar | 2 | Alle toetsen, lastige combinaties, zwakke toetsen | 10 | te bouwen |
 | 11 Snelheid | 3 | Meest gebruikte woorden, korte zinnen, tijdtests van 1 minuut | 12 | te bouwen |
@@ -281,6 +294,8 @@ met de linker-Shift), `m8-cijfers-oef` (practice), `m8-datums` (datums en uren, 
 (new: = * &), `m9-enter` (new: Enter, nieuwe regels), `m9-backspace` (fouten verbeteren met
 Backspace), `m9-tab` (Tab), `m9-herh` (review: e-mailadressen, websites, bedragen),
 `m9-toets` (moduletest).
+Datums met een schuine streep (14/03/2027) en bedragen met € kunnen pas vanaf `m9-reken` en
+`m9-euro`; module 8 schrijft ze voluit (14 maart 2027, 12,50 euro).
 
 **Module 10, alles door elkaar (fase 2).**
 `m10-mix1`, `m10-mix2`, `m10-mix3` (alle toetsen door elkaar), `m10-ij` (ij, ei en ui),
@@ -392,12 +407,21 @@ python3 tests/test_app.py
 kill %1
 ```
 
+Dezelfde test kan ook in WebKit, de motor van Safari: `DACTYLO_BROWSER=webkit`. Het onderdeel
+met echte compositie-events (CDP) draait dan niet. In deze WSL (Ubuntu 24.04) mist WebKit
+systeembibliotheken; zonder sudo lukt het met `apt-get download` en `dpkg -x` in een tijdelijke
+map (plus `libicu70` en `libvpx7` van Ubuntu 22.04), `LD_LIBRARY_PATH`, `GIO_EXTRA_MODULES` (TLS)
+en `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`. Echte toetsaanslagen op een Mac kan dat niet
+vervangen.
+
 De test doorloopt alle lessen die in `index.html` staan, dus hij groeit mee met nieuwe
 modules. Hij controleert onder meer:
 
 - het lezen van opslag uit versie 0.1.0;
 - het leerplan (13 modules, 126 lessen, unieke ids);
 - dat oefenteksten enkel toegelaten tekens bevatten (100 seeds per oefening);
+- dat datums bestaan, weekdagen bij de datum passen, uren en bedragen de juiste vorm hebben en
+  er na 1 geen meervoud volgt (vanaf module 8);
 - dat een slottoets met te veel fouten niet slaagt en de volgende les op slot houdt;
 - het doorlopen van elke les;
 - dat de voortgang een herlaadbeurt overleeft;
