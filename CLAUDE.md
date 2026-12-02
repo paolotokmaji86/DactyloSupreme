@@ -5,10 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Dactylo Supreme
 
 Webapp om blind te leren typen met tien vingers ("dactylo"), voor één volwassen gebruiker:
-Nederlandstalig, MacBook met een **Belgisch AZERTY**-toetsenbord, gebruikt via Safari
-(als app in het Dock). De site staat op GitHub Pages vanuit deze repository (branch `main`,
-map `/`). **Elke push naar `main` staat binnen een paar minuten live bij de gebruiker.**
-Alles wat op `main` staat, wordt mee gepubliceerd, ook dit bestand en `tests/`.
+Nederlandstalig, MacBook met een **Belgisch AZERTY**-toetsenbord, gebruikt in een gewoon
+tabblad van Safari (niet als app in het Dock: haar voortgang staat in de websitegegevens van
+Safari zelf). De site staat op GitHub Pages vanuit deze repository (branch `main`, map `/`).
+**Elke push naar `main` staat binnen een paar minuten online.** Een tabblad dat al openstaat,
+draait de nieuwe versie pas na herladen; vanaf 0.5.3 meldt de app zelf dat er een nieuwe
+versie is. Alles wat op `main` staat, wordt mee gepubliceerd, ook dit bestand en `tests/`.
 
 Stijl: sober en volwassen, zoals een klassieke dactylocursus. Geen kinderachtige spelletjes,
 geen geluid.
@@ -34,8 +36,9 @@ Ingebouwde objecten zoals `Map`, `Set`, `Object.assign` en `padStart` worden wel
 Commentaar is in het Nederlands.
 
 Routes via de hash: `#/lessen`, `#/les/<id>`, `#/voortgang`, `#/oefenen`, `#/instellingen`.
-`route()` stopt bij elke hashwijziging de lopende oefening en wist `FLOW`. Binnen een les blijft
-de hash `#/les/<id>`: intro, oefeningen en resultaten zijn gewone `render…()`-aanroepen.
+`route()` stopt bij elke hashwijziging de lopende oefening, wist `FLOW` en toont de pagina met
+`renderPage()`. Binnen een les blijft de hash `#/les/<id>`: intro, oefeningen en resultaten zijn
+gewone `render…()`-aanroepen.
 
 Elke pagina bouwt een HTML-string en zet die in `app.innerHTML`; elke dynamische waarde gaat
 door `esc()`. Knoppen krijgen `data-act="…"` en worden afgehandeld in de ene klik-handler
@@ -82,9 +85,21 @@ Belangrijkste onderdelen, in de volgorde van het script:
 - Statistieken per teken in `S.keys` (`h` = juist, `e` = fout), geteld op het verwachte teken,
   zonder spatie en zonder beginmeting. Zwakke toetsen komen vaker terug via `keyWeights()` en
   `weakestKeys()`.
+- Nieuwe versie en andere tabbladen (sinds 0.5.3). De pagina laadt nooit vanzelf opnieuw, dus
+  een tabblad dat dagen openstaat, draait een oude versie. `checkUpdate()` haalt
+  `index.html?versie=<tijd>` op (zonder cache) en vergelijkt de regel
+  `var APP_VERSION = '…'` met de eigen versie; is de online versie nieuwer, dan toont
+  `showUpdate()` de melding `#update` met de knop "Nu laden" (laadt opnieuw met `?v=<versie>`
+  in het adres, zodat ook de cache van GitHub Pages de nieuwe versie geeft). De controle loopt
+  bij `route()`, `visibilitychange`, `focus` en `pageshow`, hoogstens om de 10 minuten
+  (`CHECK_EVERY`, de eerste keer 10 minuten na het laden) en nooit tijdens een oefening. Het
+  `storage`-event neemt bewaarde gegevens van een ander tabblad over (`S = migrate(…)`, en
+  `renderPage()` als er geen les bezig is), zodat dat tabblad ze niet overschrijft. Komen die
+  gegevens van een nieuwere versie (hoger `schema`), dan zet het tabblad `STALE` en schrijft
+  `save()` niets meer weg tot het herladen is.
 - Testtoegang: `window.__dactylo` (ook `allowed(id)` en `names`). `state()`, `run()`, `flow()` en `layout()` zijn functies
   omdat die variabelen opnieuw toegewezen worden; `importJSON(tekst, true)` slaat de
-  bevestiging over.
+  bevestiging over; `checkUpdate()` kijkt meteen of er een nieuwere versie online staat.
 
 ### Opgeslagen gegevens
 
@@ -95,8 +110,9 @@ afgewerkte oefening: `t`, `l` = les-id, `x` = oefening, `k` = `ex`/`test`/`base`
 `days['JJJJ-MM-DD']` (actieve ms per dag, voor de dagen op rij), `totalMs` en `baseline`.
 
 `save()` schrijft altijd heel `S` weg; lukt dat niet, dan vraagt een banner om back-ups.
-Importeren en "Alle voortgang wissen" vervangen `S` door een nieuw object: houd geen
-verwijzingen naar `S` of delen ervan bij. Een back-up is `JSON.stringify(S)`. `migrate()`
+Importeren, "Alle voortgang wissen" en een ander tabblad (via het `storage`-event, ook tijdens
+een oefening) vervangen `S` door een nieuw object: houd geen verwijzingen naar `S` of delen
+ervan bij. Een back-up is `JSON.stringify(S)`. `migrate()`
 draait bij elke start en bij elke import en vult ontbrekende velden op het hoogste niveau en
 in `settings` al aan uit `defaultState()`; andere omzettingen (regel 3 hieronder) schrijf je
 erbij. `importJSON()` weigert een back-up met een hoger `schema`. Een les die halverwege
@@ -147,7 +163,11 @@ verlaten wordt, begint opnieuw bij de intro.
   oefeningen). Daarom toont de strook tijdens een oefening twee regels die meeschuiven
   (`.running .run .strip`, `markCurrent()`); zonder toetsenbord op het scherm (`no-kb`) meer.
   Elke extra regel boven het toetsenbord kan de test doen falen. De knop "Toetsenbord
-  verbergen" staat daarom op de regel met de tijd.
+  verbergen" staat daarom op de regel met de tijd, en de melding over een nieuwe versie
+  (`#update`) verdwijnt tijdens een oefening (`showUpdate()` in `startExercise()`, `stopRun()`
+  en `finishRun()`).
+- `checkUpdate()` zoekt in de online pagina de regel `var APP_VERSION = '…'`: verander de vorm
+  van die regel niet, anders ziet een oude versie nooit dat er een nieuwe is.
 - CSS: kleuren zijn variabelen op `:root`. De donkere kleuren staan er twee keer (in
   `@media (prefers-color-scheme: dark)` en onder `:root[data-theme="dark"]`): pas beide aan.
   Vingerkleuren: `--f-*` (vol) en `--t-*` (tint), via de klassen `.f-lp` tot `.f-th`. De
@@ -341,7 +361,11 @@ altijd.
 ## Openstaande punten
 
 - Mac-indeling van @, # en € controleren vóór module 9.
-- Dode toetsen testen op haar Mac in Safari, met de lijst in `tests/MANUEEL-safari.md`.
+- Dode toetsen testen op haar Mac in Safari, met de lijst in `tests/MANUEEL-safari.md`, in een
+  privévenster (haar voortgang staat in het gewone Safari-venster).
+- De melding over een nieuwe versie (0.5.3) werkt pas in een tabblad dat zelf al 0.5.3 of later
+  draait: na de eerste push moet ze nog één keer zelf herladen. Bij de push daarna echt
+  nakijken of de melding in haar Safari verschijnt.
 - Google Fonts laden niet in een testomgeving zonder internet. Op de echte site controleren.
 
 ## Testen
@@ -379,6 +403,8 @@ modules. Hij controleert onder meer:
 - dat de voortgang een herlaadbeurt overleeft;
 - back-up exporteren en importeren;
 - dat het typscherm op een MacBook-scherm (1440 x 790) past;
+- dat een nieuwere versie online een melding geeft, maar niet tijdens een oefening;
+- dat twee tabbladen elkaars voortgang overnemen in plaats van ze te overschrijven;
 - dat er geen JavaScript-fouten zijn.
 
 Screenshots komen in `/tmp/dactylo-shots`: bekijk ze na elke module. Breid de test uit voor
@@ -391,7 +417,8 @@ elk hun eigen voortgang.
 input-event in `#catch`; `COMPOSE_JS` bootst een dode toets na in de volgorde van Chrome en van
 Safari. Wat de test niet kan nabootsen, staat in `tests/MANUEEL-safari.md` (manuele test op de
 Mac). `tests/alles-open.json` is een back-up waarin alle lessen geslaagd zijn, om elke les te
-kunnen openen bij een manuele test; nooit terugzetten in de app van de gebruiker zelf.
+kunnen openen bij een manuele test; alleen terugzetten in een privévenster van Safari, nooit in
+het gewone venster waar haar voortgang staat.
 
 ## Na elke module
 

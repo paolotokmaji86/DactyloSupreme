@@ -103,6 +103,10 @@ p { margin: 0 0 12px; max-width: 68ch; }
 
 .banner { margin-top: 14px; padding: 12px 14px; border: 2px solid var(--error); border-radius: 10px; background: var(--err-bg); }
 .notice { margin: 0 0 18px; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; }
+/* Melding dat er online een nieuwere versie staat (niet tijdens een oefening). */
+.update { margin-top: 14px; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.update[hidden] { display: none; }
+.update .btn { padding: 8px 14px; font-size: 15px; }
 
 /* Startpagina */
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; align-items: center; padding: 8px 0 34px; border-bottom: 1px solid var(--line); }
@@ -275,7 +279,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
     </nav>
   </div>
 </header>
-<div class="wrap"><div id="banner" class="banner" hidden></div></div>
+<div class="wrap"><div id="banner" class="banner" hidden></div><div id="update" class="update" role="status" hidden></div></div>
 <main id="app" class="wrap" tabindex="-1"></main>
 <footer class="wrap foot">
   Dactylo Supreme versie <span id="version"></span>. Je voortgang wordt alleen in deze browser op dit toestel bewaard. Maak af en toe een back-up via Instellingen.
@@ -285,7 +289,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 (function () {
   'use strict';
 
-  var APP_VERSION = '0.5.2';
+  var APP_VERSION = '0.5.3';
   var STORAGE_KEY = 'dactylo-be-azerty';
   var SCHEMA = 1;
 
@@ -1256,6 +1260,9 @@ p { margin: 0 0 12px; max-width: 68ch; }
     return s;
   }
   var storageOK = true;
+  // STALE: een ander tabblad bewaarde gegevens van een nieuwere versie (hoger schema). Dan schrijft
+  // dit tabblad niets meer weg tot het opnieuw geladen is, anders zouden die gegevens verloren gaan.
+  var STALE = false;
   function load() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
@@ -1263,6 +1270,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
     } catch (e) { storageOK = false; return defaultState(); }
   }
   function save() {
+    if (STALE) { showUpdate(); return; }
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); storageOK = true; }
     catch (e) { storageOK = false; }
     showBanner();
@@ -2020,6 +2028,12 @@ p { margin: 0 0 12px; max-width: 68ch; }
   function route() {
     stopRun();
     FLOW = null;
+    renderPage();
+    window.scrollTo(0, 0);
+    checkUpdate();
+  }
+  // Toont de pagina van het huidige #-adres (zonder te scrollen; ook na gegevens uit een ander tabblad).
+  function renderPage() {
     var parts = (location.hash || '#/lessen').replace(/^#\/?/, '').split('/');
     var page = parts[0] || 'lessen';
     if (page === 'les' && parts[1]) { setNav('lessen'); openLesson(decodeURIComponent(parts[1])); }
@@ -2027,7 +2041,6 @@ p { margin: 0 0 12px; max-width: 68ch; }
     else if (page === 'oefenen') { setNav('oefenen'); renderFree(); }
     else if (page === 'instellingen') { setNav('instellingen'); renderSettings(); }
     else { setNav('lessen'); renderHome(); }
-    window.scrollTo(0, 0);
   }
 
   function lessonRecord(l) { return S.lessons[l.id] || null; }
@@ -2214,6 +2227,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
       kbHTML({ tinted: help === 'full' }) + handsHTML() + '<p class="finger-label" id="finger-label"></p></div>' +
       '</section>';
     app.classList.add('running');
+    showUpdate();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     var strip = document.getElementById('strip');
     COMPOSING = false;
@@ -2357,6 +2371,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
     if (RUN) { clearTimeout(RUN.hintTimer); clearInterval(RUN.clockTimer); RUN.finished = true; }
     RUN = null;
     app.classList.remove('running');
+    showUpdate();
   }
 
   function finishRun() {
@@ -2384,6 +2399,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
     if (S.sessions.length > 3000) S.sessions.splice(0, S.sessions.length - 3000);
     RUN = null;
     app.classList.remove('running');
+    showUpdate();
     if (FLOW && FLOW.kind === 'lesson') {
       FLOW.results[FLOW.i] = result;
       if (FLOW.plan[FLOW.i].test) finishLesson(result);
@@ -2779,13 +2795,85 @@ p { margin: 0 0 12px; max-width: 68ch; }
 
   window.addEventListener('hashchange', route);
 
+  /* =========================================================
+     Nieuwe versie en andere tabbladen
+     De pagina laadt nooit vanzelf opnieuw: de app wisselt alleen
+     van #-adres. Een tabblad dat dagen openstaat, draait dus een
+     oude versie. Daarom kijkt de app, als je het tabblad opent of
+     ernaar terugkeert, of er online een nieuwere versie staat.
+     ========================================================= */
+  var UPDATE = null;                 // versienummer van een nieuwere versie die online staat
+  var CHECK_EVERY = 10 * 60 * 1000;  // hoogstens om de 10 minuten kijken
+  var lastCheck = Date.now();        // net geladen: dit is de nieuwste versie
+  function newerThan(a, b) {
+    var x = String(a).split('.'), y = String(b).split('.');
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      var p = parseInt(x[i], 10) || 0, q = parseInt(y[i], 10) || 0;
+      if (p !== q) return p > q;
+    }
+    return false;
+  }
+  // force: meteen kijken (voor de tests). Nooit tijdens een oefening en niet voor een verborgen tabblad.
+  function checkUpdate(force) {
+    if (UPDATE || !window.fetch || !/^https?:$/.test(location.protocol)) return Promise.resolve(UPDATE);
+    if (!force && (Date.now() - lastCheck < CHECK_EVERY || document.hidden || (RUN && !RUN.finished))) return Promise.resolve(null);
+    lastCheck = Date.now();
+    // Het tijdstip in het adres omzeilt elke cache, ook die van GitHub Pages.
+    var url = location.href.split('#')[0].split('?')[0] + '?versie=' + Date.now();
+    return fetch(url, { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.text() : ''; })
+      .then(function (html) {
+        var m = /var APP_VERSION = '([0-9.]+)'/.exec(html);
+        if (m && newerThan(m[1], APP_VERSION)) { UPDATE = m[1]; showUpdate(); }
+        return UPDATE;
+      })
+      .catch(function () { return null; });
+  }
+  // De melding staat boven elke pagina, behalve tijdens een oefening (dan past het typscherm niet meer).
+  function showUpdate() {
+    var el = document.getElementById('update');
+    if (!el) return;
+    var on = (UPDATE || STALE) && !app.classList.contains('running');
+    el.hidden = !on;
+    if (!on) return;
+    var key = variant() === 'mac' ? 'Cmd+R' : 'F5';
+    var text = STALE
+      ? 'Dactylo Supreme is in een ander tabblad bijgewerkt. Laad deze pagina opnieuw: tot dan wordt hier niets bewaard.'
+      : 'Er is een nieuwe versie van Dactylo Supreme (' + UPDATE + '). Klik op Nu laden of druk op ' + key + '. Je voortgang blijft bewaard.';
+    el.innerHTML = '<span>' + esc(text) + '</span><button type="button" class="btn secondary" data-act="reload">Nu laden</button>';
+  }
+  // Opnieuw laden met de versie in het adres, zodat ook een cache de nieuwe versie moet ophalen.
+  document.getElementById('update').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-act="reload"]')) return;
+    location.replace(location.href.split('#')[0].split('?')[0] + '?v=' + encodeURIComponent(UPDATE || Date.now()) + location.hash);
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
+  window.addEventListener('focus', function () { checkUpdate(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) checkUpdate(); });
+
+  // Een ander tabblad met Dactylo Supreme bewaarde voortgang: neem die over. Anders schrijft dit
+  // tabblad bij de volgende oefening zijn eigen, oudere gegevens weg en wist het de nieuwere.
+  window.addEventListener('storage', function (e) {
+    if (e.key !== STORAGE_KEY || e.newValue == null) return;
+    var data;
+    try { data = JSON.parse(e.newValue); } catch (x) { return; }
+    if (!data || typeof data !== 'object') return;
+    if (typeof data.schema === 'number' && data.schema > SCHEMA) { STALE = true; showUpdate(); return; }
+    S = migrate(data);
+    refreshLayout();
+    applyTheme();
+    // Een les of oefening die bezig is, loopt gewoon verder en bewaart straks in de nieuwe gegevens.
+    if (!FLOW) renderPage();
+  });
+
   /* Toegang voor de automatische tests. */
   window.__dactylo = {
     version: APP_VERSION, state: function () { return S; }, modules: MODULES, lessons: ALL_LESSONS, known: KNOWN,
     planFor: planFor, makeCtx: makeCtx, run: function () { return RUN; }, flow: function () { return FLOW; },
     exportJSON: exportJSON, importJSON: importJSON, migrate: migrate, layout: function () { return LAYOUT; },
     words: WORDS, sentences: SENTENCES, names: NAMES, weakestKeys: weakestKeys,
-    allowed: function (id) { return (KNOWN[id] || []).concat([' ']); }
+    allowed: function (id) { return (KNOWN[id] || []).concat([' ']); },
+    checkUpdate: function () { return checkUpdate(true); }, stale: function () { return STALE; }
   };
 
   document.getElementById('version').textContent = APP_VERSION;

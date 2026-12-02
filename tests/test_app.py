@@ -20,6 +20,7 @@ dus hij groeit vanzelf mee met nieuwe modules.
 """
 import json
 import os
+import re
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -109,36 +110,38 @@ def main():
         page.on("pageerror", lambda e: js_errors.append("PAGEERROR " + str(e)))
         page.on("requestfailed", lambda r: failed_requests.append(r.url))
 
-        def typ(text, delay=0):
-            page.evaluate(TYPE_JS, [text, delay])
+        # pg: een ander tabblad dan het gewone (zie onderdeel 13); standaard het gewone tabblad.
+        def typ(text, delay=0, pg=None):
+            (pg or page).evaluate(TYPE_JS, [text, delay])
 
-        def run_text():
-            return page.evaluate("() => window.__dactylo.run() ? window.__dactylo.run().text : null")
+        def run_text(pg=None):
+            return (pg or page).evaluate("() => window.__dactylo.run() ? window.__dactylo.run().text : null")
 
-        def record(lesson_id):
-            return page.evaluate("(id) => window.__dactylo.state().lessons[id] || null", lesson_id)
+        def record(lesson_id, pg=None):
+            return (pg or page).evaluate("(id) => window.__dactylo.state().lessons[id] || null", lesson_id)
 
-        def play_lesson(lesson_id, fail_test=False, delay=0):
-            page.goto(URL + "#/les/" + lesson_id)
-            page.wait_for_selector("[data-act=start]")
-            page.keyboard.press("Enter")
-            n = page.evaluate("() => window.__dactylo.flow().plan.length")
+        def play_lesson(lesson_id, fail_test=False, delay=0, pg=None):
+            pg = pg or page
+            pg.goto(URL + "#/les/" + lesson_id)
+            pg.wait_for_selector("[data-act=start]")
+            pg.keyboard.press("Enter")
+            n = pg.evaluate("() => window.__dactylo.flow().plan.length")
             for i in range(n):
-                page.wait_for_selector("#strip")
-                text = run_text()
+                pg.wait_for_selector("#strip")
+                text = run_text(pg)
                 last = i == n - 1
                 if fail_test and last:
                     # om de twee tekens eerst een verkeerde toets: ongeveer 67% nauwkeurig
                     for idx, ch in enumerate(text):
                         if idx % 2 == 0:
-                            typ("q" if ch != "q" else "m")
-                        typ(ch)
+                            typ("q" if ch != "q" else "m", pg=pg)
+                        typ(ch, pg=pg)
                 else:
-                    typ(text, delay if i == 1 else 0)
-                page.wait_for_selector(".result")
+                    typ(text, delay if i == 1 else 0, pg=pg)
+                pg.wait_for_selector(".result")
                 if not last:
-                    page.keyboard.press("Enter")
-            return record(lesson_id)
+                    pg.keyboard.press("Enter")
+            return record(lesson_id, pg)
 
         # 1. Upgrade: opslag van versie 0.1.0 moet blijven werken
         page.goto(URL)
@@ -197,7 +200,7 @@ def main():
         check(not wrong_help, f"hulpniveau per les volgens het leerplan {wrong_help[:5]}")
 
         # 3. Oefenteksten: enkel toegelaten tekens, redelijke lengte, nieuwe toetsen aanwezig
-        gen = page.evaluate("""() => {
+        gen = page.evaluate(r"""() => {
           const d = window.__dactylo;
           const problems = []; let count = 0;
           for (const l of d.lessons) {
@@ -576,9 +579,85 @@ def main():
         page.goto(URL + "#/lessen")
         page.wait_for_selector(".hero")
         page.screenshot(path=f"{SHOTS}/home_dark.png")
+        page.emulate_media(color_scheme="light")
 
-        # 11. Geen fouten (lettertypes van Google mogen falen zonder internet)
-        other = [u for u in failed_requests if "fonts.googleapis.com" not in u and "fonts.gstatic.com" not in u]
+        # 12. Nieuwe versie: de app ziet dat er online een nieuwere versie staat en toont een melding,
+        # maar niet tijdens een oefening. We bootsen de online versie na door het antwoord aan te passen.
+        def online_version(v):
+            def handler(route):
+                resp = route.fetch()
+                body = re.sub(r"var APP_VERSION = '[0-9.]+'", f"var APP_VERSION = '{v}'", resp.text())
+                route.fulfill(response=resp, body=body)
+            return handler
+        def update_box():
+            return page.evaluate("() => { const el = document.getElementById('update'); return el.hidden ? null : el.textContent; }")
+        online = re.compile(r".*[?&]versie=\d+$")
+        page.goto(URL + "#/lessen")
+        page.wait_for_selector(".hero")
+        check(update_box() is None, "geen melding als er niets nieuws is")
+        page.route(online, online_version("0.0.1"))
+        got = page.evaluate("() => window.__dactylo.checkUpdate()")
+        check(got is None and update_box() is None, "een oudere versie online geeft geen melding")
+        page.unroute(online)
+        page.route(online, online_version("9.9.9"))
+        got = page.evaluate("() => window.__dactylo.checkUpdate()")
+        box = update_box()
+        check(got == "9.9.9" and box and "9.9.9" in box, f"een nieuwere versie online geeft een melding ({box})")
+        page.screenshot(path=f"{SHOTS}/nieuwe_versie.png")
+        start_first("m2-dk")
+        check(update_box() is None, "geen melding tijdens een oefening")
+        page.keyboard.press("Escape")
+        page.wait_for_selector("[data-act=start]")
+        check(update_box() is not None, "na de oefening staat de melding er weer")
+        with page.expect_navigation():
+            page.click("#update [data-act=reload]")
+        page.wait_for_selector("[data-act=start]")
+        check(page.evaluate("() => location.search + location.hash") == "?v=9.9.9#/les/m2-dk",
+              "Nu laden laadt de pagina opnieuw, met de versie in het adres en op dezelfde plek")
+        page.unroute(online)
+        page.goto(URL + "#/lessen")
+        page.wait_for_selector(".hero")
+
+        # 13. Twee tabbladen: wat het ene tabblad bewaart, neemt het andere over, zodat het niets wist.
+        ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        ta, tb = ctx.new_page(), ctx.new_page()
+        for pg in (ta, tb):
+            pg.on("console", lambda m: js_errors.append(m.text) if m.type == "error" else None)
+            pg.on("pageerror", lambda e: js_errors.append("PAGEERROR " + str(e)))
+        ta.goto(URL)
+        ta.evaluate("() => localStorage.clear()")
+        ta.reload()
+        ta.wait_for_selector(".hero")
+        tb.goto(URL)
+        tb.wait_for_selector(".hero")
+        play_lesson("m1-houding", pg=tb)
+        ta.wait_for_timeout(300)
+        rec = record("m1-houding", ta)
+        check(rec and rec["passed"], "tabblad A neemt een geslaagde les uit tabblad B over")
+        check("Gedaan" in ta.inner_text(".lesson-list"), "de lessenlijst in tabblad A toont dat meteen, zonder herladen")
+        rec = play_lesson("m1-vingers", pg=ta)
+        stored = json.loads(ta.evaluate("(k) => localStorage.getItem(k)", STORAGE_KEY))
+        both = all(stored["lessons"].get(x, {}).get("passed") for x in ("m1-houding", "m1-vingers"))
+        check(rec and rec["passed"] and both, "na een les in tabblad A staan de lessen van beide tabbladen in de opslag")
+        tb.wait_for_timeout(300)
+        rec = record("m1-vingers", tb)
+        check(rec and rec["passed"], "tabblad B neemt op zijn beurt de les uit tabblad A over")
+        # Gegevens van een nieuwere versie (hoger schema) uit een ander tabblad: niets meer wegschrijven.
+        tb.evaluate("([k, v]) => localStorage.setItem(k, v)", [STORAGE_KEY, json.dumps(dict(stored, schema=99))])
+        ta.wait_for_timeout(300)
+        ta.goto(URL + "#/instellingen")
+        ta.wait_for_selector("#set-error")
+        ta.select_option("#set-error", "continue")
+        after = json.loads(ta.evaluate("(k) => localStorage.getItem(k)", STORAGE_KEY))
+        box = ta.evaluate("() => { const el = document.getElementById('update'); return el.hidden ? '' : el.textContent; }")
+        check(after["schema"] == 99 and after["settings"]["errorMode"] == "block" and "ander tabblad" in box,
+              f"na gegevens van een nieuwere versie schrijft een tabblad niets meer weg ({box[:45]})")
+        ta.screenshot(path=f"{SHOTS}/ander_tabblad_nieuwer.png")
+        ctx.close()
+
+        # 11. Geen fouten (lettertypes van Google mogen falen zonder internet; een afgebroken controle
+        # op een nieuwe versie bij het herladen van de pagina is ook geen fout)
+        other = [u for u in failed_requests if "fonts.googleapis.com" not in u and "fonts.gstatic.com" not in u and "versie=" not in u]
         errs = [e for e in js_errors if "Failed to load resource" not in e]
         check(not other, f"geen mislukte verzoeken behalve lettertypes {other[:3]}")
         check(not errs, f"geen JavaScript-fouten {errs[:3]}")

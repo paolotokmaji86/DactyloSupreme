@@ -9,12 +9,14 @@ Test dus ook een oude les (bv. 2.1 of 5.1), niet alleen module 6.
 
 ## Voorbereiding
 
-- Test in een **gewoon Safari-venster**, niet in de app in het Dock. Een webapp in het Dock heeft
-  eigen websitegegevens, los van Safari, dus haar voortgang blijft onaangeroerd.
-- Open de site. Ga naar Instellingen, kies Toetsenbord: "Belgisch AZERTY, Mac".
+- Test in een **privévenster van Safari** (Archief > Nieuw privévenster, of Shift+Cmd+N). Haar
+  voortgang staat in de websitegegevens van het gewone Safari-venster; een privévenster heeft
+  eigen, tijdelijke gegevens, dus haar voortgang blijft onaangeroerd. Sluit haar eigen
+  Dactylo-tabblad niet en typ er niet in tijdens de test.
+- Open de site in het privévenster. Ga naar Instellingen, kies Toetsenbord: "Belgisch AZERTY, Mac".
 - Om elke les te kunnen openen: Instellingen, "Back-up terugzetten", en kies
   `tests/alles-open.json` uit deze repository. Daarin staan alle lessen als geslaagd.
-  Zet dit bestand **nooit** terug in de app van de gebruikster zelf.
+  Zet dit bestand **nooit** terug in haar gewone Safari-venster: dan is haar voortgang weg.
 - Ga een les binnen via Lessen en druk op Enter om te beginnen.
 
 Noteer bij elk punt: in orde, of wat er gebeurde. Let telkens op de teller "nauwkeurig" en op de
@@ -81,3 +83,18 @@ cursor: één aanslag mag maar één teken verder gaan.
 ## Algemeen
 
 23. Laad de echte site: de lettertypes (Atkinson Hyperlegible en IBM Plex Mono) worden geladen.
+
+## Versie 0.5.3: nieuwe versie en andere tabbladen
+
+24. Melding bij een nieuwe versie. Dit kan pas bij de push ná 0.5.3, en mag in haar eigen
+    tabblad (herladen kost geen voortgang). Zorg dat haar tabblad 0.5.3 of later draait (zie
+    onderaan de pagina; anders eerst Cmd+R). Push de nieuwe versie en wacht een paar minuten.
+    Ga naar een ander tabblad of programma en na minstens 10 minuten terug. Verwacht: bovenaan
+    staat "Er is een nieuwe versie van Dactylo Supreme (…)". Tijdens een oefening is de melding
+    weg. "Nu laden" laadt de pagina opnieuw; onderaan staat dan het nieuwe versienummer en
+    haar voortgang is er nog.
+25. Twee tabbladen (in het privévenster). Open de site in twee tabbladen. Rond in tabblad 1 een
+    les af, ga naar tabblad 2: bij Lessen staat die les meteen als geslaagd. Rond in tabblad 2 nog
+    een les af en herlaad tabblad 1: beide lessen zijn geslaagd. Ziet tabblad 2 na herladen
+    helemaal niets van tabblad 1, dan houdt Safari privétabbladen gescheiden en kan deze test
+    daar niet; hij is automatisch getest in Chromium.
